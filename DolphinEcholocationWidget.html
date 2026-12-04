@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Chinese White Dolphin Echolocation Hunt!</title>
+<style>
+  body { font-family: 'Comic Sans MS', 'Chalkboard SE', sans-serif; background: #f3efe6; color: #3e2723; margin: 0; padding: 20px; text-align: center; }
+  h1 { color: #4e342e; margin-bottom: 5px; }
+  p.subtitle { font-size: 1.1em; margin-top: 0; color: #5d4037; }
+  .controls { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 12px 0; }
+  button { font-family: inherit; font-size: 1em; padding: 10px 16px; border: none; border-radius: 20px; cursor: pointer; font-weight: bold; box-shadow: 0 3px 6px rgba(0,0,0,0.18); }
+  .btn-quiet { background: #80cbc4; color: #004d40; }
+  .btn-boat { background: #ffb74d; color: #4e342e; }
+  .btn-ship { background: #ff8a65; color: #3e2723; }
+  .btn-drill { background: #e57373; color: #fff; }
+  .btn-hunt { background: #43a047; color: #fff; font-size: 1.15em; padding: 12px 24px; }
+  .active { outline: 4px solid #3e2723; }
+  canvas { background: linear-gradient(180deg, #7a8b68 0%, #5e6645 55%, #46432b 100%); border-radius: 16px; box-shadow: 0 6px 15px rgba(0,0,0,0.28); max-width: 100%; display: block; margin: 0 auto; border: 3px solid #5d4037; }
+  .status-box { background: #fff; border-radius: 12px; padding: 14px; max-width: 680px; margin: 14px auto; box-shadow: 0 3px 8px rgba(0,0,0,0.12); font-size: 1.1em; }
+  .badge { display: inline-block; padding: 4px 10px; border-radius: 10px; font-weight: bold; font-size: 0.9em; margin-bottom: 5px; }
+</style>
+</head>
+<body>
+  <h1>🐬 Chinese White Dolphin Echolocation Hunt!</h1>
+  <p class="subtitle">Muddy river delta water makes it hard to see! Pick a noise level and press <strong>Send Clicks &amp; Hunt!</strong></p>
+  <div class="controls" id="btns">
+    <button class="btn-quiet active" onclick="setNoise('quiet', this)">🌊 Quiet Delta</button>
+    <button class="btn-boat" onclick="setNoise('boat', this)">🚤 Loud Speedboat</button>
+    <button class="btn-ship" onclick="setNoise('ship', this)">🚢 Big Cargo Ship</button>
+    <button class="btn-drill" onclick="setNoise('drill', this)">🏗️ Ocean Construction</button>
+  </div>
+  <div class="controls"><button class="btn-hunt" onclick="startHunt()">🔊 Send Clicks &amp; Hunt!</button></div>
+  <canvas id="ocean" width="700" height="350"></canvas>
+  <div class="status-box" id="status"><span class="badge" style="background:#b2dfdb;">Quiet Delta</span><br>Even in muddy water, the Chinese white dolphin uses 3 sound clicks to find its prey!</div>
+<script>
+  const canvas = document.getElementById('ocean'), ctx = canvas.getContext('2d'), statusBox = document.getElementById('status');
+  const scenarios = {
+    quiet: { name: "Quiet Delta", color: "#b2dfdb", noise: 0, ok: true, pos: "none", desc: "Even in muddy water, the Chinese white dolphin hears all 3 echoes and catches the bright fish! 🐟✨" },
+    boat:  { name: "Loud Speedboat", color: "#ffe0b2", noise: 1, ok: false, pos: "top", desc: "Zoom! The speedboat engine covers up the soft echoes. In muddy water, the dolphin loses the fish! 🚤💨", icon: "🚤" },
+    ship:  { name: "Big Cargo Ship", color: "#ffccbc", noise: 2, ok: false, pos: "top", desc: "Rumble! Huge propellers fill the muddy water with noise. The echoes get lost and the fish escapes! 🚢🔊", icon: "🚢" },
+    drill: { name: "Ocean Construction", color: "#ffcdd2", noise: 3, ok: false, pos: "bottom", desc: "BANG! Confused by the loud underwater drilling, the dolphin swims toward the construction site instead of the fish! 🏗️💥", icon: "🏗️" }
+  };
+  let cur = 'quiet', state = 'idle', waveX = 180, dolphin = { x: 115, y: 185, ang: 0 }, fish = { x: 560, y: 185, vis: true }, rings = [], frame = 0;
+  let silt = Array.from({ length: 40 }, () => ({ x: Math.random()*700, y: 45+Math.random()*265, r: 1.5+Math.random()*2, sp: 0.2+Math.random()*0.4 }));
+
+  function setNoise(t, btn) {
+    cur = t;
+    document.querySelectorAll('#btns button').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    reset();
+    statusBox.innerHTML = `<span class="badge" style="background:${scenarios[cur].color};">${scenarios[cur].name}</span><br>Ready! Press <strong>Send Clicks &amp; Hunt!</strong> to test echolocation.`;
+  }
+  function reset() { state = 'idle'; dolphin = { x: 115, y: 185, ang: 0 }; fish = { x: 560, y: 185, vis: true }; waveX = 180; rings = []; }
+  function startHunt() { reset(); state = 'clicking'; statusBox.innerHTML = `<span class="badge" style="background:${scenarios[cur].color};">${scenarios[cur].name}</span><br><em>Click-click-click!</em> Sending 3 sound waves through the muddy water...`; }
+
+  function drawChineseWhiteDolphin(x, y, ang) {
+    ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.fillStyle = "#ffc1e3"; ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.moveTo(-42,0); ctx.lineTo(-62,-16); ctx.lineTo(-55,0); ctx.lineTo(-62,16); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#ffb6d9"; ctx.beginPath(); ctx.ellipse(0, 0, 45, 20, 0, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-10,-18); ctx.quadraticCurveTo(-2,-36, 10,-18); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(48, 4, 15, 6, 0.1, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#ff80ab"; ctx.beginPath(); ctx.ellipse(8, 12, 14, 6, 0.5, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = "#1a1a1a"; ctx.beginPath(); ctx.arc(30, -4, 3.5, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(31, -5, 1.2, 0, Math.PI*2); ctx.fill(); ctx.restore();
+  }
+  function drawPrey(x, y) {
+    ctx.save(); ctx.translate(x, y); ctx.fillStyle = "#ff6d00"; ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.moveTo(16,0); ctx.lineTo(29,-12); ctx.lineTo(29,12); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#ffab00"; ctx.beginPath(); ctx.ellipse(0, 0, 19, 12, 0, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#ff3d00"; ctx.fillRect(-5, -10, 4, 20); ctx.fillRect(4, -9, 4, 18);
+    ctx.fillStyle = "#000"; ctx.beginPath(); ctx.arc(-10, -2, 2.5, 0, Math.PI*2); ctx.fill(); ctx.restore();
+  }
+
+  function loop() {
+    ctx.clearRect(0, 0, 700, 350); frame++;
+    ctx.fillStyle = "rgba(215,224,195,0.28)"; ctx.fillRect(0, 0, 700, 45);
+    ctx.fillStyle = "rgba(194,178,128,0.35)";
+    silt.forEach(p => { p.x -= p.sp; if (p.x < 0) p.x = 700; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI*2); ctx.fill(); });
+    ctx.fillStyle = "#6d5843"; ctx.fillRect(0, 315, 700, 35);
+    ctx.fillStyle = "#524030"; ctx.fillRect(0, 315, 700, 6);
+    const s = scenarios[cur];
+    if (s.pos === "top") {
+      const bx = 340 + Math.sin(frame * 0.04) * 65; ctx.font = "44px sans-serif"; ctx.fillText(s.icon, bx, 48);
+      if (frame % (22 - s.noise * 4) === 0) rings.push({ x: bx + 20, y: 55, r: 10, a: 0.95, d: "down" });
+    } else if (s.pos === "bottom") {
+      ctx.font = "48px sans-serif"; ctx.fillText(s.icon, 326, 312);
+      if (frame % 10 === 0) rings.push({ x: 350, y: 277, r: 10, a: 0.95, d: "up" });
+    }
+    for (let i = rings.length - 1; i >= 0; i--) {
+      let r = rings[i]; r.r += 2.5 + s.noise * 0.5; r.a -= 0.012;
+      if (r.a <= 0) { rings.splice(i, 1); continue; }
+      ctx.beginPath(); ctx.arc(r.x, r.y, r.r, r.d === "down" ? 0.1*Math.PI : 1.1*Math.PI, r.d === "down" ? 0.9*Math.PI : 1.9*Math.PI);
+      ctx.strokeStyle = `rgba(255,82,82,${r.a})`; ctx.lineWidth = 4.5; ctx.stroke();
+    }
+    if (state === 'clicking') {
+      waveX += 6;
+      [0, 32, 64].forEach(off => {
+        let wx = waveX - off;
+        if (wx > dolphin.x + 55 && wx < fish.x - 10) {
+          ctx.beginPath(); ctx.arc(wx - 20, dolphin.y, 28, -0.35*Math.PI, 0.35*Math.PI);
+          ctx.strokeStyle = "#84ffff"; ctx.lineWidth = 5; ctx.stroke();
+        }
+      });
+      if (waveX - 64 >= fish.x - 15) state = 'echoing';
+    } else if (state === 'echoing') {
+      waveX -= 6;
+      let anyVisible = false;
+      [0, 32, 64].forEach(off => {
+        let wx = waveX - off;
+        if (wx < fish.x - 10 && wx > dolphin.x + 45) {
+          if (!(s.noise > 0 && wx < 410)) {
+            anyVisible = true;
+            ctx.beginPath(); ctx.arc(wx + 20, fish.y, 28, 0.65*Math.PI, 1.35*Math.PI);
+            ctx.strokeStyle = "#ffff00"; ctx.lineWidth = 5; ctx.stroke();
+          }
+        }
+      });
+      if (s.noise > 0 && !anyVisible) {
+        ctx.font = "bold 18px sans-serif"; ctx.fillStyle = "#fff"; ctx.fillText("❌ Echoes drowned out by noise!", 230, 150);
+      }
+      if (waveX <= dolphin.x + 65) state = 'moving';
+    } else if (state === 'moving') {
+      if (s.ok) {
+        dolphin.x += 7;
+        if (dolphin.x >= fish.x - 50) { fish.vis = false; state = 'done'; statusBox.innerHTML = `<span class="badge" style="background:${s.color};">🎉 Catch!</span><br>${s.desc}`; }
+      } else if (s.pos === "bottom") {
+        // Dolphin swims down toward the underwater construction site
+        if (dolphin.x < 275) { dolphin.x += 3.5; dolphin.y += 1.6; dolphin.ang = 0.38; }
+        fish.x += 5;
+        if (fish.x > 735) { state = 'done'; statusBox.innerHTML = `<span class="badge" style="background:${s.color};">⚠️ Distracted!</span><br>${s.desc}`; }
+      } else {
+        dolphin.x += 3; dolphin.y -= 2.2; dolphin.ang = -0.35; fish.x += 5;
+        if (fish.x > 735) { state = 'done'; statusBox.innerHTML = `<span class="badge" style="background:${s.color};">💨 Missed!</span><br>${s.desc}`; }
+      }
+    }
+    drawChineseWhiteDolphin(dolphin.x, dolphin.y, dolphin.ang);
+    if (fish.vis) drawPrey(fish.x, fish.y + Math.sin(frame * 0.1) * 4);
+    requestAnimationFrame(loop);
+  }
+  loop();
+</script>
+</body>
+</html>
